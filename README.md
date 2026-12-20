@@ -50,7 +50,7 @@ The system covers the full ML lifecycle: dataset sampling, preprocessing, traini
 ## Getting Started
 
 ```bash
-git clone https://github.com/Patilzzz6/product-attribute-extraction.git
+git clone https://github.com/Chillman-7/product-attribute-extraction.git
 cd product-attribute-extraction
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
