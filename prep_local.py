@@ -12,7 +12,7 @@ For --input-dir, field mapping depends on the source_dataset column:
 
 Usage:
     python prep_local.py \
-        --input-dir sampled_distribution/Manju \
+        --input-dir data/sampled_distribution \
         --output-dir ./local_run \
         --max-length 256 --val-ratio 0.2 --min-val-per-attr 20
 """
@@ -212,6 +212,8 @@ def main():
     parser.add_argument('--val-ratio', type=float, default=0.2)
     parser.add_argument('--min-val-per-attr', type=int, default=0,
                         help='Minimum val samples per attribute (enables stratified val split)')
+    parser.add_argument('--model-id', default='tohoku-nlp/bert-base-japanese',
+                        help='HF tokenizer/backbone id; must match the id used for training')
     parser.add_argument('--max-length', type=int, default=512)
     parser.add_argument('--max-rows', type=int, default=0, help='0 = no limit')
     parser.add_argument('--stratified', action='store_true',
@@ -221,9 +223,9 @@ def main():
     os.makedirs(args.output_dir, exist_ok=True)
     csv.field_size_limit(10_000_000)
 
-    print("Loading tokenizer (tohoku-nlp/bert-base-japanese)...")
+    print(f"Loading tokenizer ({args.model_id})...")
     from transformers import AutoTokenizer
-    tokenizer = AutoTokenizer.from_pretrained('tohoku-nlp/bert-base-japanese')
+    tokenizer = AutoTokenizer.from_pretrained(args.model_id)
 
     # --- Pass 1: read rows and discover attributes ---
     use_xlsx = args.input_dir is not None
@@ -410,18 +412,18 @@ def main():
         """Return row dict without _orig (too large for JSONL training files)."""
         return {k: v for k, v in r.items() if k != '_orig'}
 
-    with open(os.path.join(args.output_dir, 'train.jsonl'), 'w') as f:
+    with open(os.path.join(args.output_dir, 'train.jsonl'), 'w', encoding='utf-8') as f:
         for r in train_rows:
             f.write(json.dumps(jsonl_row(r), ensure_ascii=False) + '\n')
 
-    with open(os.path.join(args.output_dir, 'val.jsonl'), 'w') as f:
+    with open(os.path.join(args.output_dir, 'val.jsonl'), 'w', encoding='utf-8') as f:
         for r in val_rows:
             f.write(json.dumps(jsonl_row(r), ensure_ascii=False) + '\n')
 
     meta = {
         'attribute_names': attr_list,
         'n_attrs': len(attr_list),
-        'backbone': 'tohoku-nlp/bert-base-japanese',
+        'backbone': args.model_id,
         'hidden_dim': 768,
         'max_span_len': 12,
         'text_order': 'sku_name_desc',
@@ -430,7 +432,7 @@ def main():
         'n_val': len(val_rows),
         'source': 'mst_attr_local (verified in-text spans)',
     }
-    with open(os.path.join(args.output_dir, 'meta.json'), 'w') as f:
+    with open(os.path.join(args.output_dir, 'meta.json'), 'w', encoding='utf-8') as f:
         json.dump(meta, f, ensure_ascii=False, indent=2)
 
     # --- Per-attribute output ---
@@ -496,7 +498,7 @@ def main():
         a_meta = {
             'attribute_names': [attr],
             'n_attrs': 1,
-            'backbone': 'tohoku-nlp/bert-base-japanese',
+            'backbone': args.model_id,
             'hidden_dim': 768,
             'max_span_len': 12,
             'text_order': 'sku_name_desc',
@@ -514,27 +516,27 @@ def main():
     import pandas as pd
 
     PIC_ASSIGNMENTS = {
-        "ウエスト": "Ananya", "キッズ・ベビーのサイズ": "Ananya",
-        "バスト": "Ananya", "ヒップ": "Ananya",
-        "メンズ号数": "Ananya", "レディース号数": "Ananya",
-        "洋服の丈": "Ananya", "着丈（トップス・コート・ジャケット）": "Ananya",
-        "スカートのスタイル": "Poorvitha BG", "スカート丈": "Poorvitha BG",
-        "ネックのスタイル": "Poorvitha BG", "パンツのスタイル": "Poorvitha BG",
-        "パンツ脚幅": "Poorvitha BG", "ブラジャーのスタイル": "Poorvitha BG",
-        "ワンピース・ドレスのシルエット": "Poorvitha BG", "メンズ靴チップデザイン": "Poorvitha BG",
-        "ブーツ丈": "Manoj", "素材": "Manoj", "袖の長さ": "Manoj",
-        "裄丈": "Manoj", "裾の長さ": "Manoj", "日用品・文房具の素材": "Manoj",
-        "容器の形状": "Manoj", "マスクの形状": "Manoj",
-        "IH調理器対応": "Sarvesh Balaji", "TVディスプレイサイズ（型）": "Sarvesh Balaji",
-        "インチ": "Sarvesh Balaji", "ストレージ容量合計": "Sarvesh Balaji",
-        "定格内容積": "Sarvesh Balaji", "洗濯容量": "Sarvesh Balaji",
-        "画面サイズ": "Sarvesh Balaji", "シート取付方法": "Sarvesh Balaji",
-        "トイレットペーパーの種類": "Prabhath Kumar", "本体・詰め替え": "Prabhath Kumar",
-        "果実・野菜テイスト": "Prabhath Kumar", "水の硬度": "Prabhath Kumar",
-        "洗剤の形状": "Prabhath Kumar", "炭酸なし/炭酸入り": "Prabhath Kumar",
-        "おむつのサイズ": "Prabhath Kumar", "おむつのタイプ": "Prabhath Kumar",
-        "中古状態": "Manju", "状態": "Manju", "対象": "Manju",
-        "対象年齢": "Manju", "猫砂の素材": "Manju", "適正犬種": "Manju",
+        "ウエスト": "annotator_1", "キッズ・ベビーのサイズ": "annotator_1",
+        "バスト": "annotator_1", "ヒップ": "annotator_1",
+        "メンズ号数": "annotator_1", "レディース号数": "annotator_1",
+        "洋服の丈": "annotator_1", "着丈（トップス・コート・ジャケット）": "annotator_1",
+        "スカートのスタイル": "annotator_2", "スカート丈": "annotator_2",
+        "ネックのスタイル": "annotator_2", "パンツのスタイル": "annotator_2",
+        "パンツ脚幅": "annotator_2", "ブラジャーのスタイル": "annotator_2",
+        "ワンピース・ドレスのシルエット": "annotator_2", "メンズ靴チップデザイン": "annotator_2",
+        "ブーツ丈": "annotator_4", "素材": "annotator_4", "袖の長さ": "annotator_4",
+        "裄丈": "annotator_4", "裾の長さ": "annotator_4", "日用品・文房具の素材": "annotator_4",
+        "容器の形状": "annotator_4", "マスクの形状": "annotator_4",
+        "IH調理器対応": "annotator_6", "TVディスプレイサイズ（型）": "annotator_6",
+        "インチ": "annotator_6", "ストレージ容量合計": "annotator_6",
+        "定格内容積": "annotator_6", "洗濯容量": "annotator_6",
+        "画面サイズ": "annotator_6", "シート取付方法": "annotator_6",
+        "トイレットペーパーの種類": "annotator_5", "本体・詰め替え": "annotator_5",
+        "果実・野菜テイスト": "annotator_5", "水の硬度": "annotator_5",
+        "洗剤の形状": "annotator_5", "炭酸なし/炭酸入り": "annotator_5",
+        "おむつのサイズ": "annotator_5", "おむつのタイプ": "annotator_5",
+        "中古状態": "annotator_3", "状態": "annotator_3", "対象": "annotator_3",
+        "対象年齢": "annotator_3", "猫砂の素材": "annotator_3", "適正犬種": "annotator_3",
     }
 
     pic_name = None
@@ -728,7 +730,7 @@ def main():
     print(f"  Train: {len(train_rows):,}  |  Val: {len(val_rows):,}")
     print(f"  Attributes: {len(attr_list)}")
 
-    print(f"\nData Loss Funnel (per attribute):")
+    print("\nData Loss Funnel (per attribute):")
     hdr = f"  {'Attribute':20s}"
     for stage in FUNNEL_STAGES:
         hdr += f" {stage:>16s}"

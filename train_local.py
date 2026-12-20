@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """
-Local Mac M2 training — V90 span extraction with exclusivity loss.
+Local training — joint span extraction with exclusivity loss.
 
-Forked from train_v90.py with DDP/NCCL/CUDA removed. Uses MPS (Apple Silicon)
-or CPU. Same architecture (V82JointSpanMatcher), same V90 loss (span CE +
-exclusivity CE), same hard negative mining via confusion groups.
+Single-process trainer for CUDA, Apple Silicon (MPS) or CPU.
+Model: JointSpanMatcher. Loss: span cross-entropy + exclusivity cross-entropy,
+with hard-negative mining via confusion groups.
 
 Usage:
     python train_local.py \
-        --data-dir ./local_run/data \
+        --data-dir ./local_run \
         --output-dir ./local_run/checkpoints \
         --model-id tohoku-nlp/bert-base-japanese \
         --num-epochs 5 \
@@ -20,7 +20,7 @@ import math
 import os
 import random
 import time
-from collections import Counter, defaultdict
+from collections import defaultdict
 
 import torch
 import torch.nn as nn
@@ -60,7 +60,7 @@ CONFUSION_GROUPS = {
 ENT_TOKEN = "[ENT]"
 
 
-class V82JointSpanMatcher(nn.Module):
+class JointSpanMatcher(nn.Module):
     """Joint Encoding Span Extraction head (GLiNER-style).
 
     Attribute names and product text are encoded in a SINGLE forward pass.
@@ -117,7 +117,7 @@ class V82JointSpanMatcher(nn.Module):
         )
 
         span_starts, span_ends = self.enumerate_spans(T, device)
-        n_spans = span_starts.shape[0]
+        span_starts.shape[0]
 
         h_s = text_hidden[:, span_starts, :]
         h_e = text_hidden[:, span_ends, :]
@@ -597,7 +597,7 @@ def train(args):
         print("  Device: CPU")
 
     print("=" * 60)
-    print("  V90 Local Training — Span Exclusivity + Hard Negatives")
+    print("  Span Exclusivity + Hard Negatives")
     print("  Backbone: %s" % args.model_id)
     print("  Batch: %d, Epochs: %d" % (args.batch_size, args.num_epochs))
     print("  Exclusivity weight: %.2f" % args.exclusivity_weight)
@@ -619,7 +619,7 @@ def train(args):
 
     # Load metadata
     meta_path = os.path.join(args.data_dir, "meta.json")
-    with open(meta_path) as f:
+    with open(meta_path, encoding='utf-8') as f:
         meta = json.load(f)
     attr_names = meta["attribute_names"]
     n_attrs = len(attr_names)
@@ -628,8 +628,8 @@ def train(args):
         print("    [%d] %s" % (i, name))
 
     # Create model
-    print("\n[3/5] Creating V82JointSpanMatcher...")
-    model = V82JointSpanMatcher(
+    print("\n[3/5] Creating JointSpanMatcher...")
+    model = JointSpanMatcher(
         hidden_dim=768,
         d_model=args.d_model,
         max_span_len=args.max_span_len,
@@ -841,7 +841,7 @@ def train(args):
                     "args": vars(args),
                     "backbone_model_id": args.model_id,
                     "ent_token_id": ent_token_id,
-                    "model_class": "V82JointSpanMatcher",
+                    "model_class": "JointSpanMatcher",
                     "version": "v90_local",
                 }
                 if args.finetune_backbone:
@@ -871,7 +871,7 @@ def train(args):
 
 
 def parse_args():
-    p = argparse.ArgumentParser(description="V90 Local Training (Mac M2)")
+    p = argparse.ArgumentParser(description="Span extraction training")
 
     p.add_argument("--data-dir", required=True)
     p.add_argument("--output-dir", required=True)

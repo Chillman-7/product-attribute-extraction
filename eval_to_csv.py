@@ -20,9 +20,8 @@ import torch
 from torch.utils.data import DataLoader
 
 from train_local import (
-    V82JointSpanMatcher, SpanDataset, collate_fn,
-    setup_tokenizer, extend_position_embeddings, ENT_TOKEN,
-    normalize_value, fuzzy_match,
+    JointSpanMatcher, SpanDataset, collate_fn,
+    setup_tokenizer, extend_position_embeddings, fuzzy_match,
 )
 
 
@@ -113,7 +112,7 @@ def main():
     print(f"Device: {device}")
 
     meta_path = os.path.join(args.data_dir, "meta.json")
-    with open(meta_path) as f:
+    with open(meta_path, encoding='utf-8') as f:
         meta = json.load(f)
     attr_names = meta["attribute_names"]
     n_attrs = len(attr_names)
@@ -150,7 +149,7 @@ def main():
     max_span_len = ckpt_args.get("max_span_len", 12)
     dropout = ckpt_args.get("dropout", 0.4)
 
-    model = V82JointSpanMatcher(
+    model = JointSpanMatcher(
         hidden_dim=768, d_model=d_model,
         max_span_len=max_span_len, dropout=dropout,
     ).to(device)
@@ -324,7 +323,7 @@ def main():
     print(f"  Output: {args.output_dir}")
     print(f"{'='*60}")
 
-    print(f"\nPer-genre breakdown by attribute:")
+    print("\nPer-genre breakdown by attribute:")
     print(f"{'Attribute':<20s} {'Genre':<30s} {'Accuracy':>10s} {'Correct':>8s} {'Total':>8s}")
     print("-" * 80)
     for attr_name in attr_names:

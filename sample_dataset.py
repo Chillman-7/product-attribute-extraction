@@ -10,6 +10,7 @@ For each of the 42 tracked attributes:
 Each Excel has 4 sheets: Canonical, Non-Canonical, Validation, Funnel.
 """
 
+import argparse
 import json
 import math
 import os
@@ -28,52 +29,52 @@ SAMPLES_PER_ATTR = 50_000
 DEDUP_COLS = ["shop_id", "item_id", "inventory_id", "attribute_name"]
 
 PIC_ASSIGNMENTS = {
-    "ウエスト": "Ananya",
-    "キッズ・ベビーのサイズ": "Ananya",
-    "バスト": "Ananya",
-    "ヒップ": "Ananya",
-    "メンズ号数": "Ananya",
-    "レディース号数": "Ananya",
-    "洋服の丈": "Ananya",
-    "着丈（トップス・コート・ジャケット）": "Ananya",
-    "スカートのスタイル": "Poorvitha BG",
-    "スカート丈": "Poorvitha BG",
-    "ネックのスタイル": "Poorvitha BG",
-    "パンツのスタイル": "Poorvitha BG",
-    "パンツ脚幅": "Poorvitha BG",
-    "ブラジャーのスタイル": "Poorvitha BG",
-    "ワンピース・ドレスのシルエット": "Poorvitha BG",
-    "メンズ靴チップデザイン": "Poorvitha BG",
-    "ブーツ丈": "Manoj",
-    "素材": "Manoj",
-    "袖の長さ": "Manoj",
-    "裄丈": "Manoj",
-    "裾の長さ": "Manoj",
-    "日用品・文房具の素材": "Manoj",
-    "容器の形状": "Manoj",
-    "マスクの形状": "Manoj",
-    "IH調理器対応": "Sarvesh Balaji",
-    "TVディスプレイサイズ（型）": "Sarvesh Balaji",
-    "インチ": "Sarvesh Balaji",
-    "ストレージ容量合計": "Sarvesh Balaji",
-    "定格内容積": "Sarvesh Balaji",
-    "洗濯容量": "Sarvesh Balaji",
-    "画面サイズ": "Sarvesh Balaji",
-    "シート取付方法": "Sarvesh Balaji",
-    "トイレットペーパーの種類": "Prabhath Kumar",
-    "本体・詰め替え": "Prabhath Kumar",
-    "果実・野菜テイスト": "Prabhath Kumar",
-    "水の硬度": "Prabhath Kumar",
-    "洗剤の形状": "Prabhath Kumar",
-    "炭酸なし/炭酸入り": "Prabhath Kumar",
-    "おむつのサイズ": "Prabhath Kumar",
-    "おむつのタイプ": "Prabhath Kumar",
-    "中古状態": "Manju",
-    "状態": "Manju",
-    "対象": "Manju",
-    "対象年齢": "Manju",
-    "猫砂の素材": "Manju",
-    "適正犬種": "Manju",
+    "ウエスト": "annotator_1",
+    "キッズ・ベビーのサイズ": "annotator_1",
+    "バスト": "annotator_1",
+    "ヒップ": "annotator_1",
+    "メンズ号数": "annotator_1",
+    "レディース号数": "annotator_1",
+    "洋服の丈": "annotator_1",
+    "着丈（トップス・コート・ジャケット）": "annotator_1",
+    "スカートのスタイル": "annotator_2",
+    "スカート丈": "annotator_2",
+    "ネックのスタイル": "annotator_2",
+    "パンツのスタイル": "annotator_2",
+    "パンツ脚幅": "annotator_2",
+    "ブラジャーのスタイル": "annotator_2",
+    "ワンピース・ドレスのシルエット": "annotator_2",
+    "メンズ靴チップデザイン": "annotator_2",
+    "ブーツ丈": "annotator_4",
+    "素材": "annotator_4",
+    "袖の長さ": "annotator_4",
+    "裄丈": "annotator_4",
+    "裾の長さ": "annotator_4",
+    "日用品・文房具の素材": "annotator_4",
+    "容器の形状": "annotator_4",
+    "マスクの形状": "annotator_4",
+    "IH調理器対応": "annotator_6",
+    "TVディスプレイサイズ（型）": "annotator_6",
+    "インチ": "annotator_6",
+    "ストレージ容量合計": "annotator_6",
+    "定格内容積": "annotator_6",
+    "洗濯容量": "annotator_6",
+    "画面サイズ": "annotator_6",
+    "シート取付方法": "annotator_6",
+    "トイレットペーパーの種類": "annotator_5",
+    "本体・詰め替え": "annotator_5",
+    "果実・野菜テイスト": "annotator_5",
+    "水の硬度": "annotator_5",
+    "洗剤の形状": "annotator_5",
+    "炭酸なし/炭酸入り": "annotator_5",
+    "おむつのサイズ": "annotator_5",
+    "おむつのタイプ": "annotator_5",
+    "中古状態": "annotator_3",
+    "状態": "annotator_3",
+    "対象": "annotator_3",
+    "対象年齢": "annotator_3",
+    "猫砂の素材": "annotator_3",
+    "適正犬種": "annotator_3",
 }
 
 
@@ -236,7 +237,21 @@ def build_funnel_sheet(funnel_stages: list[tuple[str, int]]) -> pd.DataFrame:
 # ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
+def parse_args():
+    ap = argparse.ArgumentParser(description="Sample a balanced per-attribute dataset")
+    ap.add_argument("--csv", default=CSV_PATH, help="Raw attribute master CSV")
+    ap.add_argument("--genre-attr-json", default=GENRE_ATTR_JSON,
+                    help="JSON mapping genre -> attribute -> allowed values")
+    ap.add_argument("--output-dir", default=OUTPUT_DIR)
+    ap.add_argument("--samples-per-attr", type=int, default=SAMPLES_PER_ATTR)
+    return ap.parse_args()
+
+
 def main():
+    global CSV_PATH, GENRE_ATTR_JSON, OUTPUT_DIR, SAMPLES_PER_ATTR
+    cli = parse_args()
+    CSV_PATH, GENRE_ATTR_JSON = cli.csv, cli.genre_attr_json
+    OUTPUT_DIR, SAMPLES_PER_ATTR = cli.output_dir, cli.samples_per_attr
     overall_start = time.time()
     print("=" * 60)
     print("  CSV-Only Dataset Sampling (sample_dataset.py)")

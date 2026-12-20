@@ -125,7 +125,7 @@ def main():
             results[attr] = {"status": "EVAL_FAILED"}
             continue
 
-        meta = json.load(open(os.path.join(attr_dir, "meta.json")))
+        meta = json.load(open(os.path.join(attr_dir, "meta.json"), encoding="utf-8"))
         results[attr] = {
             "status": "OK",
             "n_train": meta.get("n_train", 0),
@@ -135,7 +135,7 @@ def main():
     total_time = time.time() - t_start
 
     print(f"\n\n{'='*70}")
-    print(f"  PER-ATTRIBUTE SUMMARY")
+    print("  PER-ATTRIBUTE SUMMARY")
     print(f"{'='*70}")
     print(f"  {'Attribute':<20s} {'Status':<15s} {'Train':>6s} {'Val':>6s}")
     print(f"  {'-'*55}")
