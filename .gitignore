@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+# data, checkpoints and run artifacts (proprietary / large)
+data/*
+!data/.gitkeep
+sampled_distribution*/
+local_run*/
+prep_logs/
+*.pt
+*.xlsx
+*.csv
+*.jsonl
+*.html
